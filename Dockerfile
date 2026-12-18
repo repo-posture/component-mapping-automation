@@ -25,8 +25,17 @@ COPY --from=build /app/build /usr/share/nginx/html
 # Add nginx config (optional, using default for now)
 # COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Expose port 80
-EXPOSE 80
+# Run nginx as the unprivileged "nginx" user: listen on 8080, keep the pid file
+# in /tmp, and give that user ownership of the paths nginx writes to.
+RUN sed -i 's/\(listen[^;]*[ :]\)80;/\18080;/' /etc/nginx/conf.d/default.conf \
+    && sed -i -e '/^user /d' -e 's#^pid .*#pid /tmp/nginx.pid;#' /etc/nginx/nginx.conf \
+    && chown -R nginx:nginx /var/cache/nginx /var/log/nginx /etc/nginx/conf.d
+
+# Expose unprivileged port 8080
+EXPOSE 8080
+
+# Drop root privileges
+USER nginx
 
 # Start nginx
 CMD ["nginx", "-g", "daemon off;"]
